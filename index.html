@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dinas Pendidikan Kabupaten Cirebon - Dashboard TKA SD</title>
+  <link rel="icon" type="image/jpeg" href="https://i.pinimg.com/736x/76/39/2d/76392d91c9c22d8ec5563b1126cd55b8.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --edu-blue: #1e40af; --edu-blue-light: #3b82f6; --edu-blue-50: #eff6ff; --edu-blue-100: #dbeafe;
+      --edu-green: #16a34a; --edu-green-light: #22c55e; --edu-green-50: #f0fdf4; --edu-green-100: #dcfce7;
+      --bg: #f8fafc; --white: #ffffff; --border: #e2e8f0; --text: #1e293b; --text-secondary: #64748b;
+      --text-muted: #94a3b8; --muted-bg: #f1f5f9;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05);
+      --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+      --radius: 0.5rem; --radius-lg: 0.75rem;
+    }
+    .dark {
+      --bg: #0f172a; --white: #1e293b; --border: #334155; --text: #f1f5f9; --text-secondary: #94a3b8;
+      --text-muted: #64748b; --muted-bg: #334155;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.2); --shadow-md: 0 4px 6px rgba(0,0,0,0.3);
+      --shadow-lg: 0 10px 25px rgba(0,0,0,0.4);
+      --edu-blue-50: #172554; --edu-blue-100: #1e3a5f; --edu-green-50: #052e16; --edu-green-100: #0a3d1f;
+    }
+    html { font-size: 16px; scroll-behavior: smooth; }
+    body { font-family: 'Poppins', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.5; transition: background 0.2s, color 0.2s; }
+    .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* ===== MODAL OVERLAY ===== */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s;
+      backdrop-filter: blur(2px);
+    }
+    .modal-overlay.active { opacity: 1; pointer-events: all; }
+    .modal-box {
+      background: var(--white); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+      width: 92%; max-width: 460px; max-height: 92vh; overflow-y: auto;
+      transform: translateY(20px) scale(0.97); transition: transform 0.25s;
+      padding: 2rem 1.75rem;
+    }
+    .modal-overlay.active .modal-box { transform: translateY(0) scale(1); }
+
+    /* ===== LOGIN ===== */
+    .login-header { text-align: center; margin-bottom: 1.75rem; }
+    .login-logo {
+      width: 64px; height: 64px; border-radius: 1rem;
+      overflow: hidden; margin-bottom: 0.75rem;
+      box-shadow: var(--shadow-md);
+    }
+    .login-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .login-header h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.2rem; }
+    .login-header p { font-size: 0.8rem; color: var(--text-secondary); }
+    .form-group { margin-bottom: 1rem; }
+    .form-label { display: block; font-size: 0.8rem; font-weight: 500; margin-bottom: 0.35rem; color: var(--text); }
+    .form-input {
+      width: 100%; padding: 0.55rem 0.85rem; border: 1px solid var(--border); border-radius: var(--radius);
+      font-family: inherit; font-size: 0.85rem; background: var(--white); color: var(--text);
+      transition: border-color 0.15s;
+    }
+    .form-input:focus { outline: none; border-color: var(--edu-blue-light); box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+    .form-input::placeholder { color: var(--text-muted); }
+    .form-select {
+      width: 100%; padding: 0.55rem 0.85rem; border: 1px solid var(--border); border-radius: var(--radius);
+      font-family: inherit; font-size: 0.85rem; background: var(--white); color: var(--text);
+      transition: border-color 0.15s; appearance: auto; cursor: pointer;
+    }
+    .form-select:focus { outline: none; border-color: var(--edu-blue-light); box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+    .form-textarea {
+      width: 100%; padding: 0.55rem 0.85rem; border: 1px solid var(--border); border-radius: var(--radius);
+      font-family: inherit; font-size: 0.85rem; background: var(--white); color: var(--text);
+      transition: border-color 0.15s; resize: vertical; min-height: 70px;
+    }
+    .form-textarea:focus { outline: none; border-color: var(--edu-blue-light); box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .form-error { font-size: 0.7rem; color: #ef4444; margin-top: 0.2rem; display: none; }
+    .form-error.show { display: block; }
+    .btn-full {
+      width: 100%; padding: 0.65rem; border: none; border-radius: var(--radius);
+      font-family: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    }
+    .btn-full-blue { background: var(--edu-blue); color: white; }
+    .btn-full-blue:hover { background: var(--edu-blue-light); }
+    .btn-full-green { background: var(--edu-green); color: white; }
+    .btn-full-green:hover { background: #15803d; }
+    .btn-outline {
+      width: 100%; padding: 0.55rem; border: 1px solid var(--border); border-radius: var(--radius);
+      background: transparent; color: var(--text-secondary); font-family: inherit;
+      font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.15s;
+    }
+    .btn-outline:hover { border-color: var(--edu-blue-light); color: var(--edu-blue); }
+    .form-divider { display: flex; align-items: center; gap: 0.75rem; margin: 1.25rem 0; color: var(--text-muted); font-size: 0.75rem; }
+    .form-divider::before, .form-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .form-info-box {
+      background: var(--edu-blue-50); border: 1px solid var(--edu-blue-100); border-radius: var(--radius);
+      padding: 0.6rem 0.85rem; font-size: 0.75rem; color: var(--edu-blue-light);
+      display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 1rem;
+    }
+    .dark .form-info-box { color: #60a5fa; }
+    .form-info-box svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+    .form-success {
+      background: var(--edu-green-50); border: 1px solid var(--edu-green-100); border-radius: var(--radius);
+      padding: 1rem; text-align: center;
+    }
+    .form-success svg { width: 48px; height: 48px; color: var(--edu-green); margin-bottom: 0.5rem; }
+    .form-success h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.25rem; }
+    .form-success p { font-size: 0.8rem; color: var(--text-secondary); }
+    .form-hint { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem; }
+    .logout-btn {
+      display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.7rem;
+      border: 1px solid #fca5a5; border-radius: var(--radius); background: #fef2f2;
+      color: #dc2626; font-family: inherit; font-size: 0.75rem; font-weight: 500; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .logout-btn:hover { background: #fee2e2; }
+    .dark .logout-btn { background: #450a0a; border-color: #7f1d1d; color: #fca5a5; }
+    .dark .logout-btn:hover { background: #7f1d1d; }
+
+    /* ===== HEADER ===== */
+    .header {
+      position: sticky; top: 0; z-index: 50; background: var(--white);
+      border-bottom: 1px solid var(--border); box-shadow: var(--shadow-sm);
+      padding: 0.75rem 1rem; display: flex; align-items: center; justify-content: space-between;
+    }
+    .header-left { display: flex; align-items: center; gap: 0.75rem; }
+    .header-logo { border-radius: 0.5rem; overflow: hidden; width: 38px; height: 38px; flex-shrink: 0; }
+    .header-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .header-text h1 { font-size: 0.875rem; font-weight: 600; line-height: 1.3; }
+    .header-text p { font-size: 0.75rem; color: var(--text-secondary); line-height: 1.3; }
+    .header-right { display: flex; align-items: center; gap: 0.5rem; }
+    .header-user {
+      display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: var(--text-secondary);
+      padding: 0.3rem 0.6rem; background: var(--muted-bg); border-radius: var(--radius);
+    }
+    .header-user svg { width: 16px; height: 16px; color: var(--edu-blue); }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.4rem 0.85rem;
+      border-radius: var(--radius); font-size: 0.75rem; font-weight: 500; font-family: inherit;
+      border: none; cursor: pointer; transition: all 0.15s; white-space: nowrap; line-height: 1.4;
+    }
+    .btn-green { background: var(--edu-green); color: white; }
+    .btn-green:hover { background: #15803d; }
+    .btn-blue { background: var(--edu-blue); color: white; }
+    .btn-blue:hover { background: #1e3a8a; }
+    .btn-ghost { background: transparent; color: var(--text-secondary); padding: 0.4rem; border-radius: var(--radius); }
+    .btn-ghost:hover { background: var(--muted-bg); color: var(--text); }
+    .btn-ghost svg { width: 20px; height: 20px; }
+    .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    /* ===== FILTER BAR (Horizontal Collapsible) ===== */
+    .filter-bar {
+      display: none;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+      box-shadow: var(--shadow-sm);
+      gap: 0.75rem;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      animation: fadeUp 0.25s ease forwards;
+    }
+    .filter-bar.active { display: flex; }
+    .filter-bar .filter-group { margin-bottom: 0; }
+    .filter-bar .filter-group.gelombang-group { min-width: 220px; }
+    .filter-bar .filter-group.jenjang-group { min-width: 180px; }
+    .filter-bar .filter-group.status-group { min-width: 160px; }
+    .filter-bar .filter-group.refresh-group { margin-left: auto; }
+    .filter-bar .gelombang-grid { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .filter-bar .radio-group { flex-direction: row; flex-wrap: wrap; gap: 0.5rem; }
+    .filter-bar .checkbox-group { flex-direction: row; flex-wrap: wrap; gap: 0.5rem; }
+    .filter-bar .refresh-btn { width: auto; padding: 0.45rem 1rem; margin-top: 0; font-size: 0.8rem; }
+
+    /* ===== FILTER CONTROLS (shared) ===== */
+    .filter-group { margin-bottom: 1.25rem; }
+    .filter-label { display: block; font-size: 0.8rem; font-weight: 500; margin-bottom: 0.5rem; }
+    .filter-select, .filter-input { width: 100%; padding: 0.45rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); font-family: inherit; font-size: 0.8rem; background: var(--white); color: var(--text); appearance: auto; }
+    .filter-select:focus, .filter-input:focus { outline: none; border-color: var(--edu-blue-light); box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+    .gelombang-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+    .gelombang-btn { padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.75rem; font-weight: 500; font-family: inherit; background: var(--white); color: var(--text); cursor: pointer; transition: all 0.15s; text-align: center; }
+    .gelombang-btn:hover { border-color: var(--edu-blue-light); color: var(--edu-blue); background: var(--edu-blue-50); }
+    .gelombang-btn.active { background: var(--edu-blue); color: white; border-color: var(--edu-blue); }
+    .radio-group { display: flex; flex-direction: column; gap: 0.45rem; }
+    .radio-item { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.8rem; }
+    .radio-item input { width: 16px; height: 16px; accent-color: var(--edu-blue); cursor: pointer; }
+    .checkbox-group { display: flex; flex-direction: column; gap: 0.45rem; }
+    .checkbox-item { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.8rem; }
+    .checkbox-item input { width: 16px; height: 16px; accent-color: var(--edu-blue); cursor: pointer; }
+    .filter-info { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.35rem; }
+    .refresh-btn { width: 100%; padding: 0.85rem; border: none; border-radius: var(--radius); background: var(--edu-blue); color: white; font-family: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.75rem; }
+    .refresh-btn:hover { background: var(--edu-blue-light); }
+    .refresh-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .refresh-btn svg { width: 18px; height: 18px; }
+    .spinning { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== MAIN ===== */
+    .main { flex: 1; padding: 1.25rem; min-width: 0; }
+    .page-title { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
+    .page-title svg { width: 20px; height: 20px; color: var(--edu-blue); }
+    .page-title h2 { font-size: 1.1rem; font-weight: 600; }
+    .page-subtitle { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1.25rem; }
+
+    /* ===== STATS CARDS ===== */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card { background: var(--white); border: 1px solid var(--border); border-left: 4px solid; border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 1rem 1.25rem; display: flex; align-items: center; gap: 0.85rem; transition: box-shadow 0.2s, transform 0.2s; opacity: 0; animation: fadeUp 0.4s ease forwards; }
+    .stat-card:nth-child(1) { border-left-color: #3b82f6; animation-delay: 0s; }
+    .stat-card:nth-child(2) { border-left-color: #16a34a; animation-delay: 0.08s; }
+    .stat-card:nth-child(3) { border-left-color: #059669; animation-delay: 0.16s; }
+    .stat-card:nth-child(4) { border-left-color: #f59e0b; animation-delay: 0.24s; }
+    .stat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+    .stat-icon { width: 44px; height: 44px; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .stat-icon svg { width: 22px; height: 22px; }
+    .stat-icon.blue { background: var(--edu-blue-100); color: var(--edu-blue-light); }
+    .stat-icon.green { background: var(--edu-green-100); color: var(--edu-green); }
+    .stat-icon.emerald { background: #d1fae5; color: #059669; }
+    .stat-icon.amber { background: #fef3c7; color: #d97706; }
+    .dark .stat-icon.blue { background: #1e3a5f; color: #60a5fa; }
+    .dark .stat-icon.green { background: #0a3d1f; color: #4ade80; }
+    .dark .stat-icon.emerald { background: #064e3b; color: #34d399; }
+    .dark .stat-icon.amber { background: #451a03; color: #fbbf24; }
+    .stat-label { font-size: 0.75rem; color: var(--text-secondary); }
+    .stat-value { font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
+
+    /* ===== TABLE CARD ===== */
+    .table-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); opacity: 0; animation: fadeUp 0.4s ease 0.2s forwards; overflow: hidden; }
+    .table-header-bar { padding: 1rem 1.25rem 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+    .table-title { font-size: 0.95rem; font-weight: 600; }
+    .search-box { position: relative; width: 260px; }
+    .search-box svg { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-muted); pointer-events: none; }
+    .search-box input { width: 100%; padding: 0.4rem 0.7rem 0.4rem 2.2rem; border: 1px solid var(--border); border-radius: var(--radius); font-family: inherit; font-size: 0.8rem; background: var(--white); color: var(--text); }
+    .search-box input:focus { outline: none; border-color: var(--edu-blue-light); box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+    .filter-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0 1.25rem; margin-bottom: 0.75rem; }
+    .badge { display: inline-flex; align-items: center; padding: 0.15rem 0.55rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 500; background: var(--muted-bg); color: var(--text-secondary); }
+    .badge.outline { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    thead th { background: var(--muted-bg); padding: 0.6rem 0.75rem; text-align: center; font-weight: 600; font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; border-bottom: 1px solid var(--border); }
+    thead th:nth-child(2) { text-align: left; }
+    tbody td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr { transition: background 0.15s; }
+    tbody tr:hover { background: rgba(59,130,246,0.04); }
+    .dark tbody tr:hover { background: rgba(255,255,255,0.03); }
+    .td-no { text-align: center; color: var(--text-muted); }
+    .td-school { font-weight: 500; }
+    .td-school small { display: block; font-size: 0.65rem; color: var(--text-muted); font-weight: 400; }
+    .td-center { text-align: center; }
+    .td-hadir { text-align: center; font-weight: 600; color: var(--edu-green); }
+    .td-tidak { text-align: center; font-weight: 600; color: #ef4444; }
+    .td-time { font-size: 0.72rem; color: var(--text-secondary); white-space: nowrap; }
+    .badge-status { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 9999px; font-size: 0.65rem; font-weight: 600; }
+    .badge-negeri { background: var(--edu-blue-50); color: var(--edu-blue); }
+    .badge-swasta { background: #fff7ed; color: #c2410c; }
+    .dark .badge-swasta { background: #431407; color: #fb923c; }
+    .badge-gel { display: inline-block; padding: 0.1rem 0.5rem; border: 1px solid var(--border); border-radius: 9999px; font-size: 0.65rem; font-weight: 500; }
+    .pct-bar-wrap { display: flex; align-items: center; justify-content: center; gap: 0.4rem; }
+    .pct-bar { width: 52px; height: 6px; background: var(--muted-bg); border-radius: 3px; overflow: hidden; }
+    .pct-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s; }
+    .pct-bar-fill.high { background: var(--edu-green); }
+    .pct-bar-fill.mid { background: #f59e0b; }
+    .pct-bar-fill.low { background: #ef4444; }
+    .pct-text { font-size: 0.78rem; font-weight: 600; }
+    .pct-text.high { color: var(--edu-green); }
+    .pct-text.mid { color: #d97706; }
+    .dark .pct-text.mid { color: #fbbf24; }
+    .pct-text.low { color: #ef4444; }
+    .empty-row td { text-align: center; padding: 2rem; color: var(--text-muted); }
+    .pagination-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1.25rem; border-top: 1px solid var(--border); }
+    .pagination-info { font-size: 0.78rem; color: var(--text-secondary); }
+    .pagination-info strong { color: var(--text); }
+    .pagination-btns { display: flex; gap: 0.25rem; }
+    .page-btn { width: 30px; height: 30px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--white); color: var(--text); font-family: inherit; font-size: 0.75rem; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+    .page-btn:hover:not(:disabled) { border-color: var(--edu-blue-light); color: var(--edu-blue); }
+    .page-btn.active { background: var(--edu-blue); color: white; border-color: var(--edu-blue); }
+    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .page-btn svg { width: 14px; height: 14px; }
+
+    /* ===== FOOTER ===== */
+    .footer { margin-top: 2rem; padding: 1rem 0; border-top: 1px solid var(--border); text-align: center; font-size: 0.7rem; color: var(--text-muted); }
+
+    /* ===== SKELETON ===== */
+    .skeleton { background: linear-gradient(90deg, var(--muted-bg) 25%, var(--border) 50%, var(--muted-bg) 75%); background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: var(--radius); }
+    .skeleton-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; display: flex; align-items: center; gap: 0.85rem; }
+    .skeleton-icon { width: 44px; height: 44px; border-radius: 0.75rem; }
+    .skeleton-text-sm { width: 80px; height: 12px; margin-bottom: 0.4rem; }
+    .skeleton-text-lg { width: 60px; height: 22px; }
+    .skeleton-row { width: 100%; height: 40px; margin-bottom: 0.5rem; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 3px; }
+
+    /* ===== RESPONSIVE (Mobile-First) ===== */
+    /* Base = mobile (0-767px) */
+    .modal-box { width: 95%; max-width: 460px; padding: 1.25rem 1rem; }
+    .modal-box.wide { max-width: 95vw; }
+    .header-text { display: none; }
+    .search-box { width: 100%; }
+    .table-header-bar { flex-direction: column; align-items: stretch; }
+    .pct-bar { display: none; }
+    .btn span.full-text { display: none; }
+    .btn span.short-text { display: inline; }
+    .form-row { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .stat-card { padding: 0.6rem 0.75rem; }
+    .stat-icon { width: 36px; height: 36px; }
+    .stat-icon svg { width: 16px; height: 16px; }
+    .stat-value { font-size: 1rem; }
+    .stat-label { font-size: 0.68rem; }
+    .main { padding: 0.75rem; }
+    .pagination-bar { flex-direction: column; align-items: center; gap: 0.5rem; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar .filter-group.gelombang-group,
+    .filter-bar .filter-group.jenjang-group,
+    .filter-bar .filter-group.status-group { min-width: unset; }
+    .filter-bar .gelombang-grid { display: grid; grid-template-columns: 1fr 1fr; }
+    .filter-bar .radio-group { flex-direction: row; flex-wrap: wrap; }
+    .filter-bar .checkbox-group { flex-direction: row; flex-wrap: wrap; }
+    .filter-bar .filter-group.refresh-group { margin-left: 0; }
+    .filter-bar .refresh-btn { width: 100%; padding: 0.85rem; font-size: 0.9rem; }
+    .header-right { flex-wrap: wrap; gap: 0.35rem; }
+    .header { padding: 0.6rem 0.75rem; }
+    .header-user span { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+    table { font-size: 0.72rem; }
+    thead th { padding: 0.5rem 0.5rem; font-size: 0.68rem; }
+    tbody td { padding: 0.4rem 0.5rem; }
+    .td-school small { display: none; }
+    .badge-sesi { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 9999px; font-size: 0.65rem; font-weight: 600; background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+    .dark .badge-sesi { background: #0c4a6e; color: #7dd3fc; border-color: #075985; }
+    /* Tablet (768px+) */
+    @media (min-width: 768px) {
+      .modal-box { width: 92%; max-width: 460px; padding: 2rem 1.75rem; }
+      .header-text { display: block; }
+      .search-box { width: 260px; }
+      .table-header-bar { flex-direction: row; align-items: center; justify-content: space-between; }
+      .pct-bar { display: block; }
+      .btn span.full-text { display: inline; }
+      .btn span.short-text { display: none; }
+      .form-row { grid-template-columns: 1fr 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+      .stat-card { padding: 1rem 1.25rem; }
+      .stat-icon { width: 44px; height: 44px; }
+      .stat-icon svg { width: 22px; height: 22px; }
+      .stat-value { font-size: 1.4rem; }
+      .stat-label { font-size: 0.75rem; }
+      .main { padding: 1.25rem; }
+      .pagination-bar { flex-direction: row; align-items: center; justify-content: space-between; }
+      .filter-bar.active { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+      .filter-bar .filter-group.gelombang-group { min-width: 220px; }
+      .filter-bar .filter-group.jenjang-group { min-width: 180px; }
+      .filter-bar .filter-group.status-group { min-width: 160px; }
+      .filter-bar .filter-group.refresh-group { margin-left: auto; }
+      .filter-bar .gelombang-grid { display: flex; flex-wrap: wrap; }
+      .filter-bar .refresh-btn { width: auto; padding: 0.45rem 1rem; margin-top: 0; font-size: 0.8rem; }
+      .header { padding: 0.75rem 1rem; }
+      .header-right { flex-wrap: nowrap; gap: 0.5rem; }
+      .header-user span { max-width: none; white-space: nowrap; }
+      table { font-size: 0.8rem; }
+      thead th { padding: 0.6rem 0.75rem; font-size: 0.75rem; }
+      tbody td { padding: 0.55rem 0.75rem; }
+      .td-school small { display: block; }
+    }
+    /* Desktop (1024px+) */
+    @media (min-width: 1024px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ===== HEADER ===== -->
+    <header class="header">
+      <div class="header-left">
+        <div class="header-logo">
+          <img src="https://i.pinimg.com/736x/76/39/2d/76392d91c9c22d8ec5563b1126cd55b8.jpg" alt="Logo">
+        </div>
+        <div class="header-text">
+          <h1>Dinas Pendidikan Kabupaten Cirebon</h1>
+          <p>Tes Kemampuan Akademik Jenjang SD</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="btn btn-ghost" onclick="toggleFilter()" title="Filter Data" id="filterToggleBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        </button>
+        <button class="btn btn-ghost" onclick="toggleDarkMode()" title="Mode Gelap">
+          <svg id="darkIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="lightIcon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <button class="btn btn-green" onclick="openModal('chartModal')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          <span class="full-text">Statistik Laporan</span><span class="short-text">Stat</span>
+        </button>
+        <!-- Before login -->
+        <div id="headerBeforeLogin">
+          <button class="btn btn-blue" onclick="openModal('loginModal')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M13.8 12H3"/></svg>
+            Login
+          </button>
+        </div>
+        <!-- After login -->
+        <div id="headerAfterLogin" style="display:none;align-items:center;gap:0.5rem;">
+          <div class="header-user">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span id="headerUserName">Admin</span>
+          </div>
+          <button class="btn btn-blue" onclick="openModal('formModal')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Laporan
+          </button>
+          <button class="logout-btn" onclick="doLogout()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== MODAL: LOGIN ===== -->
+    <div class="modal-overlay" id="loginModal">
+      <div class="modal-box">
+        <div class="login-header">
+          <div class="login-logo">
+            <img src="https://i.pinimg.com/736x/76/39/2d/76392d91c9c22d8ec5563b1126cd55b8.jpg" alt="Logo">
+          </div>
+          <h2>Login Dashboard TKA</h2>
+          <p>Dinas Pendidikan Kabupaten Cirebon</p>
+        </div>
+        <div id="loginForm">
+          <div class="form-group">
+            <label class="form-label">NPSN</label>
+            <input type="text" class="form-input" id="loginNpsn" placeholder="Masukkan NPSN sekolah" autocomplete="off" oninput="onNpsnInput()">
+            <div class="form-error" id="errNpsn">NPSN wajib diisi</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nama Sekolah</label>
+            <input type="text" class="form-input" id="loginSekolah" placeholder="Otomatis terisi" readonly style="background:var(--muted-bg);color:var(--text-secondary);cursor:default;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kecamatan / Wilayah</label>
+            <input type="text" class="form-input" id="loginKecamatan" placeholder="Otomatis terisi" readonly style="background:var(--muted-bg);color:var(--text-secondary);cursor:default;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" class="form-input" id="loginPass" placeholder="Masukkan password">
+            <div class="form-error" id="errPass">Password wajib diisi</div>
+          </div>
+          <div class="form-error" id="errLogin" style="text-align:center;margin-bottom:0.75rem;">NPSN atau password salah</div>
+          <button class="btn-full btn-full-blue" onclick="doLogin()" style="margin-bottom:0.75rem;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M13.8 12H3"/></svg>
+            Masuk
+          </button>
+          <div class="form-divider">atau</div>
+          <p style="text-align:center;font-size:0.75rem;color:var(--text-muted);">Masukkan NPSN sekolah dan password sesuai akun yang terdaftar</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== MODAL: FORMULIR LAPORAN ===== -->
+    <div class="modal-overlay" id="formModal">
+      <div class="modal-box wide" style="max-width:560px;">
+        <div id="formContent">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+            <div>
+              <h2 style="font-size:1.05rem;font-weight:600;">Formulir Laporan Pelaksanaan TKA</h2>
+              <p style="font-size:0.75rem;color:var(--text-secondary);">Jenjang SD - Tahun Pelajaran 2025/2026</p>
+            </div>
+            <button class="btn btn-ghost" onclick="closeModal('formModal')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="form-info-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>Isi formulir berikut dengan data pelaksanaan Tes Kemampuan Akademik di sekolah Anda.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nama Sekolah <span style="color:#ef4444">*</span></label>
+            <select class="form-select" id="formSekolah">
+              <option value="">-- Pilih Sekolah --</option>
+              <option>SDN 1 PICUNGPUGUR</option>
+              <option>SDN 1 ASEM</option>
+              <option>SDN 1 LEUWIDINGDING</option>
+              <option>SDN 1 TUK KARANGSUWUNG</option>
+              <option>SDN 1 LEMAHABANG</option>
+              <option>SDN 2 LEMAHABANG</option>
+              <option>SDN 1 LEMAHABANG KULON</option>
+              <option>SDN 1 CIPEUJEUH WETAN</option>
+              <option>SDN 2 CIPEUJEUH WETAN</option>
+              <option>SDN 3 CIPEUJEUH WETAN</option>
+              <option>SDN 1 SINDANGLAUT</option>
+              <option>SDN 1 CIPEUJEUH KULON</option>
+              <option>SDN 2 CIPEUJEUH KULON</option>
+              <option>SDN 1 SIGONG</option>
+              <option>SDN 3 SIGONG</option>
+              <option>SDN 4 SIGONG</option>
+              <option>SDN 1 SARAJAYA</option>
+              <option>SDN 2 SARAJAYA</option>
+              <option>SDN 1 BELAWA</option>
+              <option>SDN 2 BELAWA</option>
+              <option>SDN 1 WANGKELANG</option>
+              <option>SD IT AL IRSYAD AL ISLAMIYYAH</option>
+            </select>
+            <div class="form-error" id="errSekolah">Nama sekolah wajib dipilih</div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Gelombang <span style="color:#ef4444">*</span></label>
+              <select class="form-select" id="formGelombang">
+                <option value="">-- Pilih --</option>
+                <option value="1">Gelombang 1</option>
+                <option value="2">Gelombang 2</option>
+                <option value="3">Gelombang 3</option>
+                <option value="4">Gelombang 4</option>
+              </select>
+              <div class="form-error" id="errGelombang">Gelombang wajib dipilih</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tanggal Pelaksanaan <span style="color:#ef4444">*</span></label>
+              <input type="date" class="form-input" id="formTanggal">
+              <div class="form-error" id="errTanggal">Tanggal wajib diisi</div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Hari ke <span style="color:#ef4444">*</span></label>
+              <select class="form-select" id="formHari">
+                <option value="">-- Pilih --</option>
+                <option value="Pertama">Pertama</option>
+                <option value="Kedua">Kedua</option>
+              </select>
+              <div class="form-error" id="errHari">Hari ke wajib dipilih</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Sesi <span style="color:#ef4444">*</span></label>
+              <select class="form-select" id="formSesi">
+                <option value="">-- Pilih --</option>
+                <option value="1">Sesi 1</option>
+                <option value="2">Sesi 2</option>
+                <option value="3">Sesi 3</option>
+                <option value="4">Sesi 4</option>
+              </select>
+              <div class="form-error" id="errSesi">Sesi wajib dipilih</div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Peserta Hadir <span style="color:#ef4444">*</span></label>
+              <input type="number" class="form-input" id="formHadir" placeholder="Jumlah peserta hadir" min="0">
+              <div class="form-error" id="errHadir">Jumlah hadir wajib diisi</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Peserta Tidak Hadir <span style="color:#ef4444">*</span></label>
+              <input type="number" class="form-input" id="formTidak" placeholder="Jumlah tidak hadir" min="0">
+              <div class="form-error" id="errTidak">Jumlah tidak hadir wajib diisi</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status Sekolah <span style="color:#ef4444">*</span></label>
+            <div class="radio-group" style="flex-direction:row;gap:1.25rem;">
+              <label class="radio-item"><input type="radio" name="formStatus" value="Negeri" checked> Negeri</label>
+              <label class="radio-item"><input type="radio" name="formStatus" value="Swasta"> Swasta</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Jenis Sekolah</label>
+            <select class="form-select" id="formJenis">
+              <option value="SD">SD</option>
+              <option value="MI">MI</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Keterangan / Catatan</label>
+            <textarea class="form-textarea" id="formKeterangan" placeholder="Catatan tambahan (opsional)..."></textarea>
+          </div>
+          <div style="display:flex;gap:0.75rem;margin-top:0.5rem;">
+            <button class="btn-full btn-full-green" onclick="submitForm()" style="flex:1;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Simpan Laporan
+            </button>
+            <button class="btn-outline" onclick="closeModal('formModal')" style="flex:0.4;">Batal</button>
+          </div>
+        </div>
+        <!-- Success State -->
+        <div id="formSuccess" style="display:none;">
+          <div class="form-success">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <h3>Laporan Berhasil Disimpan!</h3>
+            <p id="successDetail">Data pelaksanaan TKA telah berhasil direkam.</p>
+          </div>
+          <div style="margin-top:1rem;display:flex;gap:0.75rem;">
+            <button class="btn-full btn-full-blue" onclick="resetForm()" style="flex:1;">Tambah Laporan Baru</button>
+            <button class="btn-outline" onclick="closeModal('formModal')">Tutup</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== MODAL: CHART STATISTIK ===== -->
+    <div class="modal-overlay" id="chartModal">
+      <div class="modal-box" style="max-width:720px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+          <div>
+            <h2 style="font-size:1.05rem;font-weight:600;">Kurva Laporan Pelaksanaan TKA</h2>
+            <p style="font-size:0.75rem;color:var(--text-secondary);" id="chartSubtitle">Jenjang SD - Tahun Pelajaran 2025/2026</p>
+          </div>
+          <button class="btn btn-ghost" onclick="closeModal('chartModal')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="chartSummary" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;"></div>
+        <div style="background:var(--muted-bg);border-radius:var(--radius);padding:0.75rem;margin-bottom:1rem;">
+          <canvas id="chartCanvas" style="width:100%;height:280px;display:block;"></canvas>
+        </div>
+        <div style="display:flex;align-items:center;gap:1.25rem;padding:0 0.25rem;margin-bottom:0.75rem;">
+          <div style="display:flex;align-items:center;gap:0.35rem;font-size:0.72rem;color:var(--text-secondary);"><span style="width:12px;height:3px;border-radius:2px;background:var(--edu-blue);display:inline-block;"></span> % Kehadiran</div>
+          <div style="display:flex;align-items:center;gap:0.35rem;font-size:0.72rem;color:var(--text-secondary);"><span style="width:12px;height:3px;border-radius:2px;background:var(--edu-green);display:inline-block;"></span> Peserta Hadir</div>
+          <div style="display:flex;align-items:center;gap:0.35rem;font-size:0.72rem;color:var(--text-secondary);"><span style="width:12px;height:3px;border-radius:2px;background:#f59e0b;display:inline-block;"></span> Peserta Tidak Hadir</div>
+        </div>
+        <div id="chartDetail" style="max-height:200px;overflow-y:auto;"></div>
+      </div>
+    </div>
+
+    <main class="main">
+      <!-- ===== HORIZONTAL FILTER BAR ===== -->
+      <div class="filter-bar" id="filterBar">
+        <div class="filter-group">
+          <label class="filter-label">Wilayah</label>
+          <select class="filter-select" id="filterWilayah" onchange="applyFilters()" style="min-width:180px;">
+            <option value="Kecamatan Lemahabang">Lemahabang</option>
+            <option value="Kecamatan Gempol">Gempol</option>
+            <option value="Kecamatan Waled">Waled</option>
+            <option value="Kecamatan Babakan">Babakan</option>
+            <option value="Kecamatan Ciwaringin">Ciwaringin</option>
+            <option value="Kecamatan Karangsembung">Karangsembung</option>
+            <option value="Kecamatan Susukanlebak">Susukanlebak</option>
+            <option value="Kecamatan Losari">Losari</option>
+            <option value="Kecamatan Pangenan">Pangenan</option>
+            <option value="Kecamatan Gebang">Gebang</option>
+          </select>
+        </div>
+        <div class="filter-group gelombang-group">
+          <label class="filter-label">Gelombang</label>
+          <div class="gelombang-grid">
+            <button class="gelombang-btn" onclick="toggleGelombang(this,1)">Gelombang 1</button>
+            <button class="gelombang-btn" onclick="toggleGelombang(this,2)">Gelombang 2</button>
+            <button class="gelombang-btn" onclick="toggleGelombang(this,3)">Gelombang 3</button>
+            <button class="gelombang-btn" onclick="toggleGelombang(this,4)">Gelombang 4</button>
+          </div>
+          <div class="filter-info" id="gelInfo"></div>
+        </div>
+        <div class="filter-group jenjang-group">
+          <label class="filter-label">Jenjang</label>
+          <div class="radio-group">
+            <label class="radio-item"><input type="radio" name="jenjang" value="SD" checked onchange="applyFilters()"> SD</label>
+            <label class="radio-item"><input type="radio" name="jenjang" value="SMP" onchange="applyFilters()"> SMP</label>
+            <label class="radio-item"><input type="radio" name="jenjang" value="SMA" onchange="applyFilters()"> SMA</label>
+            <label class="radio-item"><input type="radio" name="jenjang" value="SMK" onchange="applyFilters()"> SMK</label>
+          </div>
+        </div>
+        <div class="filter-group" style="min-width:120px;">
+          <label class="filter-label">Jenis Sekolah</label>
+          <select class="filter-select" id="filterJenis" onchange="applyFilters()">
+            <option value="Semua">Semua</option><option value="SD">SD</option><option value="MI">MI</option>
+          </select>
+        </div>
+        <div class="filter-group status-group">
+          <label class="filter-label">Status Sekolah</label>
+          <div class="checkbox-group">
+            <label class="checkbox-item"><input type="checkbox" id="chkNegeri" checked onchange="applyFilters()"> Negeri</label>
+            <label class="checkbox-item"><input type="checkbox" id="chkSwasta" checked onchange="applyFilters()"> Swasta</label>
+          </div>
+        </div>
+        <div class="filter-group refresh-group">
+          <button class="refresh-btn" id="refreshBtn" onclick="refreshData()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Refresh Data
+          </button>
+        </div>
+      </div>
+
+      <div style="opacity:0;animation:fadeUp 0.4s ease forwards">
+        <div class="page-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <h2>Persentase Laporan TKA Jenjang SD</h2>
+        </div>
+        <p class="page-subtitle">Tahun Pelajaran 2025/2026 &mdash; <span id="subtitleWilayah">Kecamatan Lemahabang</span></p>
+      </div>
+      <div class="stats-grid" id="statsGrid">
+        <div class="skeleton-card"><div class="skeleton skeleton-icon"></div><div><div class="skeleton skeleton-text-sm"></div><div class="skeleton skeleton-text-lg"></div></div></div>
+        <div class="skeleton-card"><div class="skeleton skeleton-icon"></div><div><div class="skeleton skeleton-text-sm"></div><div class="skeleton skeleton-text-lg"></div></div></div>
+        <div class="skeleton-card"><div class="skeleton skeleton-icon"></div><div><div class="skeleton skeleton-text-sm"></div><div class="skeleton skeleton-text-lg"></div></div></div>
+        <div class="skeleton-card"><div class="skeleton skeleton-icon"></div><div><div class="skeleton skeleton-text-sm"></div><div class="skeleton skeleton-text-lg"></div></div></div>
+      </div>
+      <div class="table-card">
+        <div class="table-header-bar">
+          <div class="table-title">Tabel Ringkasan Persentase Capaian Pelaksanaan TKA</div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="searchInput" placeholder="Cari nama sekolah..." oninput="applyFilters()">
+          </div>
+        </div>
+        <div class="filter-badges" id="filterBadges"></div>
+        <div class="table-wrap">
+          <div id="tableLoading"><div style="padding:1rem 1.25rem"><div class="skeleton skeleton-row"></div><div class="skeleton skeleton-row"></div><div class="skeleton skeleton-row"></div><div class="skeleton skeleton-row"></div><div class="skeleton skeleton-row"></div></div></div>
+          <table id="dataTable" style="display:none">
+            <thead><tr>
+              <th style="width:45px">No</th><th style="text-align:left;min-width:180px">Nama Sekolah</th><th style="width:85px">Gelombang</th><th style="width:70px">Hari</th><th style="width:65px">Sesi</th><th style="width:75px">Status</th><th style="width:90px">Hadir</th><th style="width:90px">Tidak</th><th style="width:100px">% Hadir</th><th style="width:120px">Waktu Lapor</th>
+            </tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination-bar" id="paginationBar" style="display:none"></div>
+      </div>
+      <div class="footer">&copy; 2025 Dinas Pendidikan Kabupaten Cirebon. Dashboard Tes Kemampuan Akademik.</div>
+    </main>
+  </div>
+
+  <script>
+    // ===== FIREBASE CONFIGURATION =====
+    // Ganti dengan konfigurasi Firebase Anda dari Firebase Console
+    // https://console.firebase.google.com > Project Settings > Your Apps > Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyDFadEnVo9fX64tw7uDTzT0ESoE5JAcx6c",
+      authDomain: "aplikasi-siap-ef85e.firebaseapp.com",
+      databaseURL: "https://aplikasi-siap-ef85e-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "aplikasi-siap-ef85e",
+      storageBucket: "aplikasi-siap-ef85e.firebasestorage.app",
+      messagingSenderId: "209198927274",
+      appId: "1:209198927274:web:98a28960ae66e3698b6fd3"
+    };
+
+    // Inisialisasi Firebase
+    let db = null;
+    let firebaseReady = false;
+    try {
+      const app = firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      firebaseReady = true;
+      console.log('Firebase berhasil terhubung');
+    } catch (e) {
+      console.warn('Firebase gagal terhubung, menggunakan data lokal:', e.message);
+    }
+
+    // ===== FIREBASE FUNCTIONS =====
+    const DB_LAPORAN = 'laporan_tka';
+
+    // Simpan laporan ke Firebase
+    async function saveToFirebase(data) {
+      if (!firebaseReady) return false;
+      try {
+        const ref = db.ref(DB_LAPORAN).push();
+        await ref.set(data);
+        console.log('Laporan tersimpan ke Firebase:', ref.key);
+        return true;
+      } catch (e) {
+        console.error('Gagal menyimpan ke Firebase:', e);
+        return false;
+      }
+    }
+
+    // Muat semua laporan dari Firebase
+    async function loadFromFirebase() {
+      if (!firebaseReady) return false;
+      try {
+        const snapshot = await db.ref(DB_LAPORAN).once('value');
+        const data = snapshot.val();
+        if (data) {
+          // Convert object to array, merge with local schools
+          const firebaseData = Object.entries(data).map(([key, val]) => ({
+            ...val,
+            _firebaseKey: key
+          }));
+          // Add Firebase data to schools array (avoid duplicates by _firebaseKey)
+          firebaseData.forEach(fd => {
+            const exists = schools.find(s => s._firebaseKey === fd._firebaseKey);
+            if (!exists) schools.push(fd);
+          });
+          console.log('Data Firebase dimuat:', firebaseData.length, 'laporan');
+          return true;
+        }
+        return false;
+      } catch (e) {
+        console.error('Gagal memuat data Firebase:', e);
+        return false;
+      }
+    }
+
+    // Listener real-time untuk data berubah
+    function listenFirebase() {
+      if (!firebaseReady) return;
+      db.ref(DB_LAPORAN).on('value', async (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+          const firebaseData = Object.entries(data).map(([key, val]) => ({
+            ...val,
+            _firebaseKey: key
+          }));
+          // Remove old Firebase entries from schools
+          schools = schools.filter(s => !s._firebaseKey);
+          // Add fresh Firebase data
+          firebaseData.forEach(fd => schools.push(fd));
+          applyFilters();
+        }
+      });
+    }
+
+    // ===== DATA =====
+    // Data laporan TKA — dimulai kosong, data akan terisi dari Firebase
+    let schools = [];
+
+    let currentPage = 1, rowsPerPage = 10, filteredData = [], selectedGelombang = [], isLoggedIn = false, loggedInSchool = '', loggedInNpsn = '';
+
+    // ===== CREDENTIALS =====
+    const users = [
+      {school:'SDN 1 ASEM',npsn:'20215216',pass:'N_20215216',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 1 BELAWA',npsn:'20215230',pass:'N_20215230',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 1 CIPEUJEUH KULON',npsn:'20215287',pass:'N_20215287',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 1 CIPEUJEUH WETAN',npsn:'20215286',pass:'N_20215286',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 1 LEMAHABANG',npsn:'20215162',pass:'N_20215162',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 1 LEMAHABANG KULON',npsn:'20215161',pass:'N_20215161',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 1 LEUWIDINGDING',npsn:'20215164',pass:'N_20215164',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 1 PICUNGPUGUR',npsn:'20246442',pass:'N_20246442',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 1 SARAJAYA',npsn:'20215517',pass:'N_20215517',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 1 SIGONG',npsn:'20215506',pass:'N_20215506',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 1 SINDANGLAUT',npsn:'20215464',pass:'N_20215464',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 1 TUK KARANGSUWUNG',npsn:'20246445',pass:'N_20246445',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 1 WANGKELANG',npsn:'20215584',pass:'N_20215584',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 2 BELAWA',npsn:'20215564',pass:'N_20215564',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 2 CIPEUJEUH KULON',npsn:'20215381',pass:'N_20215381',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 2 CIPEUJEUH WETAN',npsn:'20215380',pass:'N_20215380',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 2 LEMAHABANG',npsn:'20214656',pass:'N_20214656',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 2 SARAJAYA',npsn:'20214726',pass:'N_20214726',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 3 CIPEUJEUH WETAN',npsn:'20214479',pass:'N_20214479',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 3 SIGONG',npsn:'20214570',pass:'N_20214570',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SDN 4 SIGONG',npsn:'20244513',pass:'N_20244513',status:'Negeri',jenis:'SD',kecamatan:'Kecamatan Lemahabang'},
+      {school:'SD IT AL IRSYAD AL ISLAMIYYAH',npsn:'20215221',pass:'S_20215221',status:'Swasta',jenis:'SD',kecamatan:'Kecamatan Lemahabang'}
+    ];
+
+    // ===== INIT =====
+    document.addEventListener('DOMContentLoaded', async () => {
+      applyFilters();
+      restoreSession();
+      // Load data from Firebase
+      await loadFromFirebase();
+      applyFilters();
+      // Start real-time listener
+      listenFirebase();
+    });
+    // Close modals on overlay click
+    document.querySelectorAll('.modal-overlay').forEach(m => { m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); }); });
+    // Enter key on login
+    document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+    document.getElementById('loginNpsn').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('loginPass').focus(); });
+
+    // ===== MODAL =====
+    function openModal(id) {
+      if (id === 'formModal' && !isLoggedIn) { openModal('loginModal'); return; }
+      if (id === 'chartModal') { renderChart(); }
+      document.getElementById(id).classList.add('active');
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+    // ===== NPSN LOOKUP =====
+    function onNpsnInput() {
+      const npsn = document.getElementById('loginNpsn').value.trim();
+      const found = users.find(u => u.npsn === npsn);
+      document.getElementById('loginSekolah').value = found ? found.school : '';
+      document.getElementById('loginKecamatan').value = found ? found.kecamatan : '';
+      // Clear error when typing
+      document.getElementById('errNpsn').classList.remove('show');
+      document.getElementById('errLogin').style.display = 'none';
+    }
+
+    // ===== LOGIN =====
+    function doLogin() {
+      const npsn = document.getElementById('loginNpsn').value.trim();
+      const pass = document.getElementById('loginPass').value.trim();
+      let valid = true;
+      document.getElementById('errNpsn').classList.remove('show');
+      document.getElementById('errPass').classList.remove('show');
+      document.getElementById('errLogin').style.display = 'none';
+      if (!npsn) { document.getElementById('errNpsn').classList.add('show'); valid = false; }
+      if (!pass) { document.getElementById('errPass').classList.add('show'); valid = false; }
+      if (!valid) return;
+      const found = users.find(u => u.npsn === npsn && u.pass === pass);
+      if (found) {
+        isLoggedIn = true;
+        loggedInSchool = found.school;
+        loggedInNpsn = npsn;
+        document.getElementById('headerBeforeLogin').style.display = 'none';
+        document.getElementById('headerAfterLogin').style.display = 'flex';
+        document.getElementById('headerUserName').textContent = found.school;
+        // Lock form school dropdown to logged-in school
+        const sel = document.getElementById('formSekolah');
+        sel.innerHTML = '<option>' + found.school + '</option>';
+        sel.value = found.school;
+        sel.disabled = true;
+        // Lock status & jenis
+        document.querySelector('input[name="formStatus"][value="'+found.status+'"]').checked = true;
+        document.querySelector('input[name="formStatus"][value="'+found.status+'"]').disabled = false;
+        document.querySelector('input[name="formStatus"][value="'+(found.status==='Negeri'?'Swasta':'Negeri')+'"]').disabled = true;
+        document.getElementById('formJenis').value = found.jenis;
+        document.getElementById('formJenis').disabled = true;
+        sessionStorage.setItem('tkaUser', npsn);
+        sessionStorage.setItem('tkaSchool', found.school);
+        sessionStorage.setItem('tkaNpsn', npsn);
+        closeModal('loginModal');
+        document.getElementById('loginNpsn').value = '';
+        document.getElementById('loginSekolah').value = '';
+        document.getElementById('loginKecamatan').value = '';
+        document.getElementById('loginPass').value = '';
+      } else {
+        document.getElementById('errLogin').style.display = 'block';
+      }
+    }
+    function doLogout() {
+      isLoggedIn = false;
+      loggedInSchool = '';
+      loggedInNpsn = '';
+      sessionStorage.removeItem('tkaUser');
+      sessionStorage.removeItem('tkaSchool');
+      sessionStorage.removeItem('tkaNpsn');
+      document.getElementById('headerBeforeLogin').style.display = 'block';
+      document.getElementById('headerAfterLogin').style.display = 'none';
+      // Clear login form
+      document.getElementById('loginNpsn').value = '';
+      document.getElementById('loginSekolah').value = '';
+      document.getElementById('loginKecamatan').value = '';
+      document.getElementById('loginPass').value = '';
+      // Unlock form
+      restoreFormDropdown();
+    }
+    function restoreSession() {
+      const u = sessionStorage.getItem('tkaUser');
+      const s = sessionStorage.getItem('tkaSchool');
+      const n = sessionStorage.getItem('tkaNpsn');
+      if (u && s) {
+        isLoggedIn = true;
+        loggedInSchool = s;
+        loggedInNpsn = n || u;
+        document.getElementById('headerBeforeLogin').style.display = 'none';
+        document.getElementById('headerAfterLogin').style.display = 'flex';
+        document.getElementById('headerUserName').textContent = s;
+        const found = users.find(usr => usr.npsn === u);
+        if (found) {
+          const sel = document.getElementById('formSekolah');
+          sel.innerHTML = '<option>' + found.school + '</option>';
+          sel.value = found.school;
+          sel.disabled = true;
+          document.querySelector('input[name="formStatus"][value="'+found.status+'"]').checked = true;
+          document.querySelector('input[name="formStatus"][value="'+found.status+'"]').disabled = false;
+          document.querySelector('input[name="formStatus"][value="'+(found.status==='Negeri'?'Swasta':'Negeri')+'"]').disabled = true;
+          document.getElementById('formJenis').value = found.jenis;
+          document.getElementById('formJenis').disabled = true;
+        }
+      }
+    }
+    function restoreFormDropdown() {
+      const sel = document.getElementById('formSekolah');
+      sel.innerHTML = '<option value="">-- Pilih Sekolah --</option>';
+      users.forEach(u => { sel.innerHTML += '<option>' + u.school + '</option>'; });
+      sel.disabled = false;
+      document.querySelectorAll('input[name="formStatus"]').forEach(r => r.disabled = false);
+      document.getElementById('formJenis').disabled = false;
+    }
+
+    // ===== FORM =====
+    function submitForm() {
+      let ok = true;
+      ['errSekolah','errGelombang','errTanggal','errHari','errSesi','errHadir','errTidak'].forEach(id => document.getElementById(id).classList.remove('show'));
+      if (!document.getElementById('formSekolah').value) { document.getElementById('errSekolah').classList.add('show'); ok = false; }
+      if (!document.getElementById('formGelombang').value) { document.getElementById('errGelombang').classList.add('show'); ok = false; }
+      if (!document.getElementById('formTanggal').value) { document.getElementById('errTanggal').classList.add('show'); ok = false; }
+      if (!document.getElementById('formHari').value) { document.getElementById('errHari').classList.add('show'); ok = false; }
+      if (!document.getElementById('formSesi').value) { document.getElementById('errSesi').classList.add('show'); ok = false; }
+      if (!document.getElementById('formHadir').value) { document.getElementById('errHadir').classList.add('show'); ok = false; }
+      if (!document.getElementById('formTidak').value && document.getElementById('formTidak').value !== '0') { document.getElementById('errTidak').classList.add('show'); ok = false; }
+      if (!ok) return;
+      // Simulate save & add to table
+      const sekolah = document.getElementById('formSekolah').value;
+      const gelombang = parseInt(document.getElementById('formGelombang').value);
+      const hari = document.getElementById('formHari').value;
+      const sesi = document.getElementById('formSesi').value;
+      const hadir = parseInt(document.getElementById('formHadir').value) || 0;
+      const tidak = parseInt(document.getElementById('formTidak').value) || 0;
+      const status = document.querySelector('input[name="formStatus"]:checked').value;
+      const jenis = document.getElementById('formJenis').value;
+      const newId = schools.length + 1;
+      schools.push({ id: newId, nama: sekolah, wilayah: "Kecamatan Lemahabang", gelombang: gelombang, hari: hari, sesi: sesi, jenjang: "SD", jenisSekolah: jenis, statusSekolah: status, pesertaHadir: hadir, pesertaTidakHadir: tidak, _submittedAt: Date.now() });
+      // Save to Firebase
+      const firebaseData = { id: newId, nama: sekolah, wilayah: "Kecamatan Lemahabang", gelombang: gelombang, hari: hari, sesi: sesi, jenjang: "SD", jenisSekolah: jenis, statusSekolah: status, pesertaHadir: hadir, pesertaTidakHadir: tidak, _submittedAt: Date.now(), _npsn: loggedInNpsn || '' };
+      saveToFirebase(firebaseData);
+      document.getElementById('formContent').style.display = 'none';
+      document.getElementById('formSuccess').style.display = 'block';
+      document.getElementById('successDetail').innerHTML = '<strong>' + sekolah + '</strong> - Gelombang ' + gelombang + ', Hari ' + hari + ', Sesi ' + sesi + '<br>Peserta Hadir: ' + fmt(hadir) + ' | Tidak Hadir: ' + fmt(tidak);
+      applyFilters();
+    }
+    function resetForm() {
+      if (!isLoggedIn) document.getElementById('formSekolah').value = '';
+      document.getElementById('formGelombang').value = '';
+      document.getElementById('formTanggal').value = '';
+      document.getElementById('formHari').value = '';
+      document.getElementById('formSesi').value = '';
+      document.getElementById('formHadir').value = '';
+      document.getElementById('formTidak').value = '';
+      document.getElementById('formKeterangan').value = '';
+      document.querySelector('input[name="formStatus"][value="Negeri"]').checked = true;
+      document.getElementById('formJenis').value = 'SD';
+      document.getElementById('formContent').style.display = 'block';
+      document.getElementById('formSuccess').style.display = 'none';
+    }
+
+    // ===== FILTER BAR TOGGLE =====
+    function toggleFilter() {
+      const bar = document.getElementById('filterBar');
+      const btn = document.getElementById('filterToggleBtn');
+      bar.classList.toggle('active');
+      if (bar.classList.contains('active')) {
+        btn.style.color = 'var(--edu-blue)';
+        btn.style.background = 'var(--edu-blue-50)';
+      } else {
+        btn.style.color = '';
+        btn.style.background = '';
+      }
+    }
+
+    // ===== DARK MODE =====
+    function toggleDarkMode() {
+      document.documentElement.classList.toggle('dark');
+      const d = document.documentElement.classList.contains('dark');
+      document.getElementById('darkIcon').style.display = d ? 'none' : 'block';
+      document.getElementById('lightIcon').style.display = d ? 'block' : 'none';
+      localStorage.setItem('theme', d ? 'dark' : 'light');
+    }
+    (function() { if (localStorage.getItem('theme') === 'dark') { document.documentElement.classList.add('dark'); document.getElementById('darkIcon').style.display='none'; document.getElementById('lightIcon').style.display='block'; } })();
+
+    // ===== GELOMBANG =====
+    function toggleGelombang(btn, val) {
+      const i = selectedGelombang.indexOf(val);
+      if (i > -1) { selectedGelombang.splice(i, 1); btn.classList.remove('active'); }
+      else { selectedGelombang.push(val); btn.classList.add('active'); }
+      selectedGelombang.sort();
+      document.getElementById('gelInfo').textContent = selectedGelombang.length ? 'Terpilih: ' + selectedGelombang.join(', ') : '';
+      applyFilters();
+    }
+
+    function fmt(n) { return new Intl.NumberFormat('id-ID').format(n); }
+    function fmtTime(ts) {
+      if (!ts) return '<span style="color:var(--text-muted)">-</span>';
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2,'0');
+      return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+    }
+
+    // ===== FILTER & RENDER =====
+    function applyFilters() {
+      const wilayah = document.getElementById('filterWilayah').value;
+      const jenjang = document.querySelector('input[name="jenjang"]:checked').value;
+      const jenisSekolah = document.getElementById('filterJenis').value;
+      const negeri = document.getElementById('chkNegeri').checked;
+      const swasta = document.getElementById('chkSwasta').checked;
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      document.getElementById('subtitleWilayah').textContent = wilayah;
+      filteredData = schools.filter(s => {
+        if (s.wilayah !== wilayah) return false;
+        if (s.jenjang !== jenjang) return false;
+        if (jenisSekolah !== 'Semua' && s.jenisSekolah !== jenisSekolah) return false;
+        if (!((negeri && s.statusSekolah==='Negeri')||(swasta && s.statusSekolah==='Swasta'))) return false;
+        if (selectedGelombang.length > 0 && !selectedGelombang.includes(s.gelombang)) return false;
+        if (search && !s.nama.toLowerCase().includes(search)) return false;
+        return true;
+      });
+      // Sort: yang terakhir mengisi form paling atas
+      filteredData.sort((a, b) => (b._submittedAt || 0) - (a._submittedAt || 0));
+      currentPage = 1; renderStats(); renderBadges(wilayah,jenjang,jenisSekolah,negeri,swasta); renderTable();
+    }
+
+    function renderStats() {
+      const jH=filteredData.reduce((a,s)=>a+s.pesertaHadir,0), jT=filteredData.reduce((a,s)=>a+s.pesertaTidakHadir,0);
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-card"><div class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div><div class="stat-info"><div class="stat-label">Jumlah Sekolah</div><div class="stat-value">${fmt(filteredData.length)}</div></div></div>
+        <div class="stat-card"><div class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="stat-info"><div class="stat-label">Jumlah Peserta</div><div class="stat-value">${fmt(jH+jT)}</div></div></div>
+        <div class="stat-card"><div class="stat-icon emerald"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-info"><div class="stat-label">Peserta Hadir</div><div class="stat-value">${fmt(jH)}</div></div></div>
+        <div class="stat-card"><div class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div><div class="stat-info"><div class="stat-label">Tidak Hadir</div><div class="stat-value">${fmt(jT)}</div></div></div>`;
+    }
+
+    function renderBadges(w,j,js,n,s) {
+      let h = `<span class="badge">${w.replace('Kecamatan ','')}</span><span class="badge">${j}</span>`;
+      if (js!=='Semua') h+=`<span class="badge">${js}</span>`;
+      if (selectedGelombang.length) h+=`<span class="badge">Gel. ${selectedGelombang.join(', ')}</span>`;
+      if (!n||!s) { const a=[]; if(n) a.push('Negeri'); if(s) a.push('Swasta'); h+=`<span class="badge">${a.join(', ')}</span>`; }
+      h+=`<span class="badge outline">${fmt(filteredData.length)} sekolah</span>`;
+      document.getElementById('filterBadges').innerHTML = h;
+    }
+
+    function renderTable() {
+      const total = filteredData.length, tp = Math.max(1, Math.ceil(total/rowsPerPage));
+      if (currentPage>tp) currentPage=tp;
+      const start=(currentPage-1)*rowsPerPage, pd=filteredData.slice(start,start+rowsPerPage);
+      document.getElementById('tableLoading').style.display='none';
+      const tbl=document.getElementById('dataTable'); tbl.style.display=total>0?'table':'none';
+      let rows='';
+      if (!pd.length) { rows='<tr class="empty-row"><td colspan="10">Tidak ada data yang cocok dengan filter.</td></tr>'; }
+      else { pd.forEach((s,i)=>{ const t=s.pesertaHadir+s.pesertaTidakHadir,p=t>0?((s.pesertaHadir/t)*100).toFixed(1):'0',c=Number(p),cls=c>=90?'high':c>=70?'mid':'low'; rows+=`<tr><td class="td-no">${start+i+1}</td><td class="td-school">${s.nama}<small>${s.wilayah}</small></td><td class="td-center"><span class="badge-gel">${s.gelombang}</span></td><td class="td-center">${s.hari||'-'}</td><td class="td-center"><span class="badge-sesi">${s.sesi||'-'}</span></td><td class="td-center"><span class="badge-status ${s.statusSekolah==='Negeri'?'badge-negeri':'badge-swasta'}">${s.statusSekolah}</span></td><td class="td-hadir">${fmt(s.pesertaHadir)}</td><td class="td-tidak">${fmt(s.pesertaTidakHadir)}</td><td class="td-center"><div class="pct-bar-wrap"><div class="pct-bar"><div class="pct-bar-fill ${cls}" style="width:${Math.min(c,100)}%"></div></div><span class="pct-text ${cls}">${p}%</span></div></td><td class="td-center td-time">${fmtTime(s._submittedAt)}</td></tr>`; }); }
+      document.getElementById('tableBody').innerHTML=rows;
+      const pb=document.getElementById('paginationBar');
+      if (total>0) { pb.style.display='flex'; const sh=Math.min(start+rowsPerPage,total); let b=`<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>`;
+        for(let p=1;p<=tp;p++){if(tp<=5||p===1||p===tp||Math.abs(p-currentPage)<=1){b+=`<button class="page-btn ${p===currentPage?'active':''}" onclick="goPage(${p})">${p}</button>`;}else if(Math.abs(p-currentPage)===2){b+='<span style="padding:0 4px;color:var(--text-muted)">...</span>';}}
+        b+=`<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===tp?'disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>`;
+        pb.innerHTML=`<div class="pagination-info">Menampilkan <strong>${start+1}</strong>-<strong>${sh}</strong> dari <strong>${fmt(total)}</strong> sekolah</div><div class="pagination-btns">${b}</div>`;
+      } else { pb.style.display='none'; }
+    }
+
+    function goPage(p) { const tp=Math.ceil(filteredData.length/rowsPerPage); if(p<1||p>tp) return; currentPage=p; renderTable(); }
+
+    // ===== CHART =====
+    function renderChart() {
+      const data = filteredData.length ? filteredData : schools;
+      const chartCanvas = document.getElementById('chartCanvas');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = chartCanvas.getBoundingClientRect();
+      chartCanvas.width = rect.width * dpr;
+      chartCanvas.height = 280 * dpr;
+      const ctx = chartCanvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = 280;
+      const pad = {top:20, right:20, bottom:55, left:45};
+      const cW = W - pad.left - pad.right, cH = H - pad.top - pad.bottom;
+      // Clear
+      ctx.clearRect(0, 0, W, H);
+      // No data
+      if (!data.length) { ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-muted'); ctx.font = '13px Poppins'; ctx.textAlign = 'center'; ctx.fillText('Tidak ada data untuk ditampilkan', W/2, H/2); return; }
+      // Compute stats
+      const totH = data.reduce((a,s)=>a+s.pesertaHadir,0);
+      const totT = data.reduce((a,s)=>a+s.pesertaTidakHadir,0);
+      const avgPct = data.length ? data.reduce((a,s)=>{const t=s.pesertaHadir+s.pesertaTidakHadir;return a+(t>0?(s.pesertaHadir/t)*100:0);},0)/data.length : 0;
+      const maxH = Math.max(...data.map(s=>s.pesertaHadir),1);
+      const maxT = Math.max(...data.map(s=>s.pesertaTidakHadir),1);
+      // Summary badges
+      document.getElementById('chartSummary').innerHTML = `
+        <div style="flex:1;min-width:120px;background:var(--edu-blue-50);border:1px solid var(--edu-blue-100);border-radius:var(--radius);padding:0.5rem 0.75rem;text-align:center;">
+          <div style="font-size:0.65rem;color:var(--text-secondary);">Total Sekolah</div><div style="font-size:1.1rem;font-weight:700;color:var(--edu-blue);">${fmt(data.length)}</div>
+        </div>
+        <div style="flex:1;min-width:120px;background:var(--edu-green-50);border:1px solid var(--edu-green-100);border-radius:var(--radius);padding:0.5rem 0.75rem;text-align:center;">
+          <div style="font-size:0.65rem;color:var(--text-secondary);">Rata-rata Hadir</div><div style="font-size:1.1rem;font-weight:700;color:var(--edu-green);">${avgPct.toFixed(1)}%</div>
+        </div>
+        <div style="flex:1;min-width:120px;background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:0.5rem 0.75rem;text-align:center;">
+          <div style="font-size:0.65rem;color:var(--text-secondary);">Total Tidak Hadir</div><div style="font-size:1.1rem;font-weight:700;color:#d97706;">${fmt(totT)}</div>
+        </div>`;
+      document.getElementById('chartSubtitle').textContent = data.length + ' sekolah \u2022 ' + (filteredData.length ? document.getElementById('subtitleWilayah').textContent : 'Semua Wilayah');
+      // Grid
+      const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#94a3b8';
+      const borderColor = getComputedStyle(document.documentElement).getPropertyValue('--border').trim() || '#e2e8f0';
+      ctx.strokeStyle = borderColor; ctx.lineWidth = 0.5; ctx.setLineDash([4,3]);
+      for (let i = 0; i <= 4; i++) { const y = pad.top + (cH / 4) * i; ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke(); }
+      ctx.setLineDash([]);
+      // Y-axis labels (percentage)
+      ctx.fillStyle = textColor; ctx.font = '10px Poppins'; ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) { const y = pad.top + (cH / 4) * i; ctx.fillText((100 - i * 25) + '%', pad.left - 6, y + 3); }
+      // Compute points
+      const n = data.length;
+      const gap = n > 1 ? cW / (n - 1) : 0;
+      const pts = data.map((s, i) => {
+        const t = s.pesertaHadir + s.pesertaTidakHadir;
+        const pct = t > 0 ? (s.pesertaHadir / t) * 100 : 0;
+        return { x: pad.left + (n > 1 ? i * gap : cW / 2), y: pad.top + cH - (pct / 100) * cH, pct, s };
+      });
+      // Draw curve - gradient fill
+      if (pts.length > 1) {
+        const gradient = ctx.createLinearGradient(0, pad.top, 0, pad.top + cH);
+        const blueColor = getComputedStyle(document.documentElement).getPropertyValue('--edu-blue-light').trim() || '#3b82f6';
+        gradient.addColorStop(0, blueColor + '30');
+        gradient.addColorStop(1, blueColor + '05');
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pad.top + cH);
+        ctx.lineTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) { const xm = (pts[i-1].x + pts[i].x) / 2; ctx.bezierCurveTo(xm, pts[i-1].y, xm, pts[i].y, pts[i].x, pts[i].y); }
+        ctx.lineTo(pts[pts.length-1].x, pad.top + cH); ctx.closePath(); ctx.fillStyle = gradient; ctx.fill();
+        // Line
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) { const xm = (pts[i-1].x + pts[i].x) / 2; ctx.bezierCurveTo(xm, pts[i-1].y, xm, pts[i].y, pts[i].x, pts[i].y); }
+        ctx.strokeStyle = blueColor; ctx.lineWidth = 2.5; ctx.stroke();
+      }
+      // Dots
+      const greenColor = getComputedStyle(document.documentElement).getPropertyValue('--edu-green').trim() || '#16a34a';
+      const amberColor = '#f59e0b';
+      pts.forEach(p => {
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fillStyle = blueColor; ctx.fill(); ctx.strokeStyle = 'white'; ctx.lineWidth = 2; ctx.stroke();
+      });
+      // X labels
+      ctx.fillStyle = textColor; ctx.font = '9px Poppins'; ctx.textAlign = 'center';
+      const maxLabels = Math.floor(cW / 55);
+      const step = n > maxLabels ? Math.ceil(n / maxLabels) : 1;
+      pts.forEach((p, i) => { if (i % step === 0 || i === n - 1) { const label = p.s.nama.replace(/^(SDN|MI|SD) /, ''); ctx.save(); ctx.translate(p.x, pad.top + cH + 10); const maxW = cW / maxLabels - 4; if (ctx.measureText(label).width > maxW) label = label.substring(0, 8) + '...'; ctx.fillText(label, 0, 0); ctx.restore(); } });
+      // Percentage labels on dots (show if not too crowded)
+      if (n <= 15) { ctx.font = 'bold 9px Poppins'; ctx.fillStyle = blueColor; pts.forEach(p => { ctx.fillText(p.pct.toFixed(0) + '%', p.x, p.y - 10); }); }
+      // Detail table
+      let html = '<div style="display:grid;grid-template-columns:1fr;gap:0.25rem;">';
+      data.forEach((s, i) => {
+        const t = s.pesertaHadir + s.pesertaTidakHadir;
+        const pct = t > 0 ? ((s.pesertaHadir / t) * 100).toFixed(1) : '0';
+        const c = Number(pct); const cls = c >= 90 ? 'high' : c >= 70 ? 'mid' : 'low';
+        const color = cls === 'high' ? 'var(--edu-green)' : cls === 'mid' ? '#d97706' : '#ef4444';
+        html += `<div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.5rem;background:var(--muted-bg);border-radius:var(--radius);font-size:0.72rem;">
+          <span style="color:var(--text-muted);width:20px;text-align:center;">${i+1}</span>
+          <span style="flex:1;font-weight:500;">${s.nama}</span>
+          <span style="color:${color};font-weight:600;min-width:40px;text-align:right;">${pct}%</span>
+          <span style="color:var(--edu-green);min-width:45px;text-align:right;">H:${fmt(s.pesertaHadir)}</span>
+          <span style="color:#ef4444;min-width:50px;text-align:right;">T:${fmt(s.pesertaTidakHadir)}</span>
+        </div>`;
+      });
+      html += '</div>';
+      document.getElementById('chartDetail').innerHTML = html;
+    }
+
+    function refreshData() {
+      const btn=document.getElementById('refreshBtn'),ico=btn.querySelector('svg');
+      btn.disabled=true; ico.classList.add('spinning');
+      document.getElementById('statsGrid').innerHTML='<div class="skeleton-card"><div class="skeleton skeleton-icon"></div><div><div class="skeleton skeleton-text-sm"></div><div class="skeleton skeleton-text-lg"></div></div></div>'.repeat(4);
+      document.getElementById('tableLoading').style.display='block'; document.getElementById('dataTable').style.display='none'; document.getElementById('paginationBar').style.display='none';
+      setTimeout(async()=>{
+        await loadFromFirebase();
+        applyFilters(); btn.disabled=false; ico.classList.remove('spinning');
+      },800);
+    }
+  </script>
+</body>
+</html>
